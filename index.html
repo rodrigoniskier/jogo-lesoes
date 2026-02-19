@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Residência em Apuros - Next Gen Edition</title>
+    <style>
+        /* ESTILOS GLOBAIS - TEMA CONSOLE NEXT-GEN */
+        @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Roboto:wght@300;400;700&display=swap');
+
+        body { 
+            font-family: 'Roboto', sans-serif; 
+            background: radial-gradient(circle at 50% 0%, #1a1b26, #0c0c14);
+            color: #e0e6ed; 
+            margin: 0; padding: 20px;
+            min-height: 100vh;
+        }
+        
+        h1, h2, h3 { font-family: 'Rajdhani', sans-serif; color: #00ffcc; letter-spacing: 1px; text-transform: uppercase; }
+        
+        .hidden { display: none !important; }
+        
+        /* CAIXAS ESTILO GLASSMORPHISM (Efeito Vidro) */
+        .screen { 
+            background: rgba(255, 255, 255, 0.05); 
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 30px; 
+            border-radius: 16px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5), inset 0 0 15px rgba(0, 255, 204, 0.05); 
+            max-width: 900px; 
+            margin: 20px auto; 
+        }
+
+        /* BOTÕES ESTILO CONTROLE/CONSOLE */
+        button { 
+            background: linear-gradient(135deg, #00b09b, #96c93d); 
+            color: #1a1a2e; 
+            border: none; padding: 12px 24px; 
+            border-radius: 30px; cursor: pointer; 
+            font-size: 16px; font-weight: bold; 
+            margin-top: 15px; 
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 255, 204, 0.3);
+        }
+        button:hover { 
+            transform: translateY(-2px); 
+            box-shadow: 0 6px 20px rgba(0, 255, 204, 0.6); 
+            filter: brightness(1.2);
+        }
+        button.danger { background: linear-gradient(135deg, #ff416c, #ff4b2b); color: white; box-shadow: 0 4px 15px rgba(255, 65, 108, 0.3); }
+        button:disabled { background: #444; color: #888; box-shadow: none; cursor: not-allowed; transform: none; }
+
+        /* INPUTS E CADASTRO */
+        .player-entry { margin-bottom: 15px; display: flex; gap: 15px; align-items: center; }
+        .player-entry input, .player-entry select { 
+            padding: 12px; flex-grow: 1; 
+            background: rgba(0,0,0,0.3); color: white;
+            border: 1px solid rgba(0,255,204,0.3); 
+            border-radius: 8px; font-size: 16px; 
+            outline: none;
+        }
+        .player-entry input:focus { border-color: #00ffcc; box-shadow: 0 0 10px rgba(0,255,204,0.2); }
+
+        /* GRID DE CASOS */
+        .cases-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+        .case-card { 
+            border: 1px solid rgba(255,255,255,0.1); 
+            background: rgba(0,0,0,0.4);
+            padding: 15px; border-radius: 10px; cursor: pointer; transition: 0.3s; 
+        }
+        .case-card:hover { border-color: #00ffcc; background: rgba(0, 255, 204, 0.1); }
+        .case-card.selected { background: rgba(0, 255, 204, 0.2); border-color: #00ffcc; pointer-events: none; }
+
+        /* TELA DE LEITURA (PRONTUÁRIOS) */
+        .reading-list { display: flex; flex-direction: column; gap: 15px; max-height: 50vh; overflow-y: auto; padding-right: 10px;}
+        .reading-card { background: rgba(255,255,255,0.05); padding: 15px; border-left: 4px solid #00ffcc; border-radius: 4px; }
+        .reading-list::-webkit-scrollbar { width: 8px; }
+        .reading-list::-webkit-scrollbar-thumb { background: #00ffcc; border-radius: 4px; }
+
+        /* O TABULEIRO E CASAS */
+        #board-container { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; justify-content: center; }
+        .space { 
+            width: 75px; height: 75px; 
+            border: 1px solid rgba(255,255,255,0.1); 
+            border-radius: 12px; 
+            display: flex; flex-direction: column; justify-content: center; align-items: center; 
+            background: rgba(0,0,0,0.5); position: relative; font-size: 12px; text-align: center; 
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+        }
+        .space.clue { background: rgba(255, 204, 0, 0.15); border-color: #ffcc00; color: #ffcc00; box-shadow: 0 0 10px rgba(255, 204, 0, 0.2); }
+        .space.trap { background: rgba(255, 51, 102, 0.15); border-color: #ff3366; color: #ff3366; box-shadow: 0 0 10px rgba(255, 51, 102, 0.2); }
+        .space.end { background: rgba(0, 255, 204, 0.2); border-color: #00ffcc; color: #00ffcc; }
+        .token { font-size: 24px; position: absolute; bottom: -5px; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); filter: drop-shadow(0 4px 4px rgba(0,0,0,0.5)); }
+
+        /* PAINEL FIXO DO DADO */
+        #dice-panel { 
+            position: fixed; bottom: 30px; right: 30px; 
+            background: rgba(10, 10, 20, 0.9); backdrop-filter: blur(10px);
+            padding: 25px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); 
+            text-align: center; border: 1px solid rgba(0,255,204,0.3); z-index: 100; 
+        }
+        #dice-result { font-size: 40px; font-weight: bold; margin: 15px 0; color: #00ffcc; text-shadow: 0 0 15px rgba(0,255,204,0.5); }
+        
+        /* STATUS DOS JOGADORES */
+        #players-status { display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
+        .status-card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 12px; border-radius: 10px; font-size: 13px; min-width: 140px; color: #aaa; }
+        .status-card.active { border-color: #00ffcc; color: white; box-shadow: 0 0 10px rgba(0,255,204,0.2); }
+
+        /* MODAL E TEXTOS */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(5px); display: flex; justify-content: center; align-items: center; z-index: 200; }
+        .modal-content { background: #1a1b26; padding: 40px; border-radius: 16px; max-width: 500px; text-align: center; border: 1px solid #00ffcc; box-shadow: 0 0 40px rgba(0,255,204,0.2); }
+        .modal-content select { width: 100%; padding: 12px; margin: 20px 0; background: rgba(0,0,0,0.5); color: white; border: 1px solid #00ffcc; border-radius: 8px; }
+        .chief-container { display: flex; gap: 20px; align-items: center; background: rgba(0,0,0,0.3); padding: 20px; border-radius: 12px; margin-bottom: 20px; border-left: 4px solid #00ffcc; }
+        .chief-avatar { font-size: 70px; filter: drop-shadow(0 0 10px rgba(0,255,204,0.3)); }
+    </style>
+</head>
+<body>
+
+    <div id="setup-screen" class="screen">
+        <h2>🏥 Central de Residentes</h2>
+        <p>Inicie a sessão cadastrando a equipe médica para o plantão.</p>
+        <div id="players-inputs"></div>
+        <button onclick="addPlayerInput()">+ Adicionar Médico</button>
+        <button onclick="goToStoryScreen()" class="danger">Iniciar Simulação</button>
+    </div>
+
+    <div id="story-screen" class="screen hidden">
+        <div class="chief-container">
+            <div class="chief-avatar">👨🏽‍⚕️</div>
+            <div>
+                <h3 style="margin-top: 0;">Chefe da Residência:</h3>
+                <p>"Plantão cheio hoje! Cada um deve assumir casos. Reúnam as evidências no sistema do hospital e apresentem o diagnóstico final."</p>
+                <p id="selection-turn-text" style="color: #00ffcc; font-weight: bold;"></p>
+            </div>
+        </div>
+        <div id="cases-grid" class="cases-grid"></div>
+        <button id="start-reading-btn" onclick="goToReadingScreen()" class="hidden" style="width: 100%;">Ler Prontuários Completos</button>
+    </div>
+
+    <div id="reading-screen" class="screen hidden">
+        <h2>📂 Prontuários dos Pacientes</h2>
+        <p>Atenção, equipe! Estudem os detalhes de todos os casos antes de entrar nos corredores.</p>
+        <div id="reading-list" class="reading-list">
+            </div>
+        <button onclick="startGame()" style="width: 100%; margin-top: 20px;">Entendi os casos. Ir para os Corredores!</button>
+    </div>
+
+    <div id="game-screen" class="screen hidden">
+        <h2>Corredores Digitais</h2>
+        <div id="players-status"></div>
+        <div id="board-container"></div>
+    </div>
+
+    <div id="dice-panel" class="hidden">
+        <h3 id="current-player-name" style="margin-top:0;">Turno de: </h3>
+        <div id="dice-result">🎲</div>
+        <button id="roll-btn" onclick="rollDice()">Executar Movimento</button>
+    </div>
+
+    <div id="clue-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <h2 style="color: #ffcc00;">🔎 Fragmento Encontrado!</h2>
+            <p id="clue-text" style="font-style: italic; background: rgba(255,204,0,0.1); padding: 15px; border-left: 4px solid #ffcc00; border-radius: 4px;"></p>
+            <p>Para qual caso esta evidência fisiopatológica serve?</p>
+            <select id="case-guess"></select>
+            <button onclick="submitClueGuess()">Validar Diagnóstico</button>
+        </div>
+    </div>
+
+    <script>
+        // --- BASE DE DADOS: Agora com as descrições completas da apostila ---
+        const pathologyCases = [
+            { id: 1, title: "Caso 1: A Resposta Epitelial", desc: "Paciente de 58 anos, carga tabágica de 40 anos-maço, tosse produtiva crônica. A biópsia demonstra substituição do epitélio cilíndrico ciliado por epitélio escamoso estratificado.", clues: ["Reprogramação de células-tronco basais.", "Sinais de citocinas alteram a expressão gênica.", "Risco evolutivo para displasia e carcinoma."] },
+            { id: 2, title: "Caso 2: Limites da Proliferação", desc: "Comparativo entre um paciente hipertenso (espessamento do ventrículo esquerdo) e uma gestante (aumento do volume uterino).", clues: ["Cardiomiócitos adultos saíram definitivamente do ciclo celular.", "Útero (músculo liso) sofre tanto hipertrofia quanto hiperplasia.", "Diferença fundamental entre tecido permanente e tecido estável."] },
+            { id: 3, title: "Caso 3: Fígado sob Estresse", desc: "Paciente com síndrome metabólica e etilismo, apresentando hepatomegalia indolor. Histologia sugere degeneração gordurosa (Esteatose).", clues: ["Desequilíbrio no metabolismo de lipídios; acúmulo de substrato.", "Presença de vacúolos lipídicos que deslocam o núcleo.", "Integridade da membrana plasmática mantida indicando reversibilidade."] },
+            { id: 4, title: "Caso 4: A Cascata Isquêmica", desc: "Isquemia moderada transitória levando à tumefação celular generalizada (Edema Celular).", clues: ["Depleção de ATP causa falha na bomba de Sódio/Potássio.", "Entrada de sódio e água na célula causando o edema.", "Influxo massivo de Cálcio atua como o ponto de não retorno."] },
+            { id: 5, title: "Caso 5: O Infarto do Miocárdio", desc: "Paciente com dor retroesternal, supra de ST e elevação de enzimas. Diagnóstico de necrose.", clues: ["Isquemia causa desnaturação de proteínas estruturais e enzimas lisossômicas.", "Preservação da 'sombra' celular (arquitetura mantida) por dias.", "Marcadores séricos (Troponinas) vazam devido à perda de integridade da membrana."] },
+            { id: 6, title: "Caso 6: Cérebro vs Pulmão", desc: "Comparativo de padrões de necrose: Tuberculose pulmonar versus Infarto Cerebral.", clues: ["No SNC, tecido rico em lipídios gera massa viscosa líquida (Liquefativa).", "Morte recruta glia e neutrófilos com digestão rápida.", "Destruição parcial gerando aspecto de 'queijo friável' (Caseosa)."] },
+            { id: 7, title: "Caso 7: Pâncreas e Vasos", desc: "Pancreatite Aguda Necro-hemorrágica versus Vasculite Imunomediada.", clues: ["Vazamento de lipases ativadas gerando necrose gordurosa.", "Saponificação gera depósitos calcários visíveis a olho nu.", "Aparência amorfa e rósea na microscopia por deposição de imunocomplexos."] },
+            { id: 8, title: "Caso 8: Morte Celular e Sepse", desc: "Diferenciação entre vias de apoptose e a morte inflamatória durante uma sepse grave.", clues: ["Via intrínseca ativa sensores BH3-only que inibem o BCL-2.", "Piroptose é inflamatória e cliva a membrana via Gasdermina D.", "Ferroptose depende de Ferro e falha da enzima GPX4."] }
+        ];
+
+        let players = [];
+        let currentPlayerIndex = 0;
+        let pickingPlayerIndex = 0; 
+        
+        const totalSpaces = 60; 
+        let boardLayout = {};
+        let availableClues = [];
+
+        // --- A NOVA SEQUÊNCIA ESTREITA DO DADO ---
+        const diceSequence = [2, 4, 6, 1, 3, 5];
+        let globalDiceIndex = 0;
+
+        // 1. SETUP
+        function addPlayerInput() {
+            const container = document.getElementById('players-inputs');
+            if (container.children.length >= 6) return alert("Máximo atingido.");
+            const div = document.createElement('div');
+            div.className = 'player-entry';
+            div.innerHTML = `
+                <input type="text" placeholder="Callsign (Nome)" class="p-name">
+                <select class="p-avatar">
+                    <option value="👩‍⚕️">👩‍⚕️ Dra.</option>
+                    <option value="👨🏽‍⚕️">👨🏽‍⚕️ Dr.</option>
+                    <option value="👩🏾‍⚕️">👩🏾‍⚕️ Cirurgiã</option>
+                    <option value="🧑‍⚕️">🧑‍⚕️ Chefe</option>
+                </select>
+            `;
+            container.appendChild(div);
+        }
+        for(let i=0; i<4; i++) addPlayerInput();
+
+        function goToStoryScreen() {
+            const names = document.querySelectorAll('.p-name');
+            const avatars = document.querySelectorAll('.p-avatar');
+            names.forEach((input, index) => {
+                if(input.value.trim() !== "") {
+                    players.push({
+                        id: index, name: input.value, avatar: avatars[index].value,
+                        position: 1, cases: [], collectedClues: 0, rollState: 0
+                    });
+                }
+            });
+            if(players.length < 2) { players = []; return alert("Mínimo de 2 jogadores."); }
+
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('story-screen').classList.remove('hidden');
+            renderCasesGrid(); updateSelectionTurn();
+        }
+
+        // 2. ESCOLHA DE CASOS
+        function renderCasesGrid() {
+            const grid = document.getElementById('cases-grid');
+            pathologyCases.forEach(c => {
+                const card = document.createElement('div');
+                card.className = 'case-card';
+                card.innerHTML = `<strong>${c.title}</strong>`;
+                card.onclick = () => selectCase(c, card);
+                grid.appendChild(card);
+            });
+        }
+        function updateSelectionTurn() {
+            const text = document.getElementById('selection-turn-text');
+            text.textContent = `Vez de ${players[pickingPlayerIndex].avatar} ${players[pickingPlayerIndex].name} selecionar.`;
+        }
+        function selectCase(caseObj, cardEl) {
+            const p = players[pickingPlayerIndex];
+            if (p.cases.length >= 2) return alert("Limite de 2 casos atingido!");
+            
+            p.cases.push(caseObj);
+            cardEl.classList.add('selected');
+            cardEl.innerHTML += `<br><small style="color:#00ffcc">Visto por: ${p.name}</small>`;
+
+            caseObj.clues.forEach(clue => availableClues.push({ text: clue, correctCaseId: caseObj.id }));
+            availableClues.sort(() => Math.random() - 0.5);
+
+            pickingPlayerIndex = (pickingPlayerIndex + 1) % players.length;
+            
+            const totalChosen = players.reduce((sum, p) => sum + p.cases.length, 0);
+            if (totalChosen >= pathologyCases.length || totalChosen >= players.length * 2) {
+                document.getElementById('selection-turn-text').textContent = "Casos distribuídos!";
+                document.getElementById('start-reading-btn').classList.remove('hidden');
+            } else { updateSelectionTurn(); }
+        }
+
+        // 3. TELA DE LEITURA (NOVA)
+        function goToReadingScreen() {
+            document.getElementById('story-screen').classList.add('hidden');
+            document.getElementById('reading-screen').classList.remove('hidden');
+            
+            const list = document.getElementById('reading-list');
+            pathologyCases.forEach(c => {
+                list.innerHTML += `
+                    <div class="reading-card">
+                        <h3 style="margin:0 0 10px 0;">${c.title}</h3>
+                        <p style="margin:0; font-size: 14px; line-height: 1.5;">${c.desc}</p>
+                    </div>
+                `;
+            });
+        }
+
+        // 4. TABULEIRO
+        function startGame() {
+            document.getElementById('reading-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('dice-panel').classList.remove('hidden');
+
+            // Geramos um tabuleiro visualmente genérico no início
+            const board = document.getElementById('board-container');
+            for(let i = 1; i <= totalSpaces; i++) {
+                const space = document.createElement('div');
+                space.className = 'space'; space.id = `space-${i}`;
+                space.innerHTML = i === totalSpaces ? '<span>CHEFE</span>' : `<span>0${i}</span>`;
+                if(i === totalSpaces) space.classList.add('end');
+                board.appendChild(space);
+            }
+            updateStatus(); updateTurnUI(); renderTokens();
+        }
+
+        function renderTokens() {
+            document.querySelectorAll('.token').forEach(t => t.remove());
+            players.forEach(p => {
+                const space = document.getElementById(`space-${p.position}`);
+                if(space) {
+                    const token = document.createElement('span');
+                    token.className = 'token'; token.textContent = p.avatar;
+                    token.style.left = `${5 + (p.id * 10)}px`; 
+                    space.appendChild(token);
+                }
+            });
+        }
+
+        function updateTurnUI() {
+            document.getElementById('current-player-name').textContent = `Turno: ${players[currentPlayerIndex].name}`;
+        }
+
+        function updateStatus() {
+            const statusDiv = document.getElementById('players-status');
+            statusDiv.innerHTML = '';
+            players.forEach((p, idx) => {
+                statusDiv.innerHTML += `
+                    <div class="status-card ${idx === currentPlayerIndex ? 'active' : ''}">
+                        <strong>${p.avatar} ${p.name}</strong><br>Casa: ${p.position} | Pistas: ${p.collectedClues}
+                    </div>
+                `;
+            });
+        }
+
+        // --- LÓGICA DO DADO FIXO COM TABULEIRO DINÂMICO ---
+        function rollDice() {
+            const p = players[currentPlayerIndex];
+            
+            // Pega o número EXATO da sua sequência exigida
+            let diceValue = diceSequence[globalDiceIndex];
+            globalDiceIndex = (globalDiceIndex + 1) % diceSequence.length;
+            
+            document.getElementById('dice-result').textContent = diceValue;
+            
+            let newPosition = p.position + diceValue;
+            if (newPosition >= totalSpaces) newPosition = totalSpaces;
+            p.position = newPosition;
+            
+            renderTokens();
+            document.getElementById('roll-btn').disabled = true;
+
+            setTimeout(() => { checkSpaceEvent(p, newPosition); }, 600);
+        }
+
+        let currentActiveClue = null; 
+
+        function checkSpaceEvent(player, position) {
+            // Se chegou no chefe, verifica final de jogo
+            if (position === totalSpaces) {
+                const required = player.cases.length * 3;
+                if (player.collectedClues >= required) alert(`🎉 VITÓRIA! Diagnóstico clínico perfeito!`);
+                else {
+                    alert(`❌ Reprovado! Volte para a casa 20 para investigar mais.`);
+                    player.position = 20; endTurn();
+                }
+                renderTokens(); return;
+            }
+
+            // O tabuleiro agora é dinâmico. Nós DECIDIMOS o que a casa é na hora do pouso.
+            let targetType = ['clue', 'trap', 'empty'][player.rollState];
+            player.rollState = (player.rollState + 1) % 3;
+
+            // Atualiza o visual da casa para combinar com o destino do jogador
+            const spaceEl = document.getElementById(`space-${position}`);
+            spaceEl.className = `space ${targetType}`;
+            if(targetType === 'trap') spaceEl.innerHTML = '<span>⚠️</span>';
+            if(targetType === 'clue') spaceEl.innerHTML = '<span>🔎</span>';
+
+            if (targetType === 'trap') {
+                alert(`⚠️ Armadilha Sistêmica! Você esqueceu o jaleco. Volte 2 casas.`);
+                player.position -= 2;
+                if(player.position < 1) player.position = 1;
+                endTurn();
+            } 
+            else if (targetType === 'clue') {
+                if (availableClues.length > 0) {
+                    currentActiveClue = availableClues.pop();
+                    openClueModal(currentActiveClue);
+                } else {
+                    alert("Todas as pistas do servidor já foram extraídas!");
+                    endTurn();
+                }
+            }
+            else { endTurn(); }
+            
+            renderTokens();
+        }
+
+        function openClueModal(clue) {
+            document.getElementById('clue-text').textContent = `"${clue.text}"`;
+            const select = document.getElementById('case-guess');
+            select.innerHTML = '<option value="">Analise e vincule ao caso...</option>';
+            pathologyCases.forEach(c => select.innerHTML += `<option value="${c.id}">${c.title}</option>`);
+            document.getElementById('clue-modal').classList.remove('hidden');
+        }
+
+        function submitClueGuess() {
+            const guess = document.getElementById('case-guess').value;
+            if(!guess) return alert("Selecione um diagnóstico!");
+
+            if(parseInt(guess) === currentActiveClue.correctCaseId) {
+                alert("✅ Correto! Dado clínico salvo na sua base.");
+                players[currentPlayerIndex].collectedClues++;
+            } else {
+                alert("❌ Incorreto. O fragmento foi devolvido ao sistema central.");
+                availableClues.unshift(currentActiveClue); 
+            }
+            document.getElementById('clue-modal').classList.add('hidden');
+            endTurn();
+        }
+
+        function endTurn() {
+            currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
+            updateStatus(); updateTurnUI();
+            document.getElementById('roll-btn').disabled = false;
+        }
+    </script>
+</body>
+</html>
